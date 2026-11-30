@@ -7,6 +7,27 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class _EmbedSkill(BaseModel):
+    """One skill row. Only ``label`` is read; other keys (``uri``, ...) are accepted and ignored."""
+
+    model_config = ConfigDict(extra="allow")
+
+    label: str = Field(description="Skill label: the text that is embedded.")
+
+
+class _EmbedSkills(BaseModel):
+    """``essential`` and ``optional`` skill lists. A missing list is empty; a malformed one is a 422."""
+
+    model_config = ConfigDict(extra="allow")
+
+    essential: list[_EmbedSkill] = Field(
+        default_factory=list, description="Essential skills; their labels are embedded."
+    )
+    optional: list[_EmbedSkill] = Field(
+        default_factory=list, description="Optional skills; their labels are embedded."
+    )
+
+
 class EmbedRequest(BaseModel):
     """A ranked job document, as ``POST /rank`` returns it in ``ranked_document``.
 
@@ -16,7 +37,7 @@ class EmbedRequest(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    llm_classified_skills: dict[str, Any] | None = Field(
+    llm_classified_skills: _EmbedSkills | None = Field(
         None,
         description="The ranked skills of the job: `essential` and `optional` lists of `{label, ...}`. "
         "Their labels are the text that is embedded.",

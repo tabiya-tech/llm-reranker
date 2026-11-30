@@ -46,7 +46,15 @@ def embed_job(
     `def`: FastAPI runs it in the threadpool, so the blocking embedding call does not hold up the event loop.
     """
     # Only what the embedding reads: a document that already carries a `job_embedding` must not pass the check below.
-    payload = service.attach({"llm_classified_skills": body.llm_classified_skills})
+    skills = body.llm_classified_skills
+    try:
+        payload = service.attach(
+            {"llm_classified_skills": skills.model_dump() if skills is not None else None}
+        )
+    except Exception:
+        # Only reached with RERANKER_FAIL_ON_JOB_EMBEDDING_ERROR on: attach() re-raises instead of logging.
+        logger.exception("job embedding failed")
+        raise HTTPException(status_code=503, detail="Job embedding unavailable.") from None
     if "job_embedding" not in payload:
         # attach() logs why (switched off, no key, or the call failed) and returns the document as it was.
         raise HTTPException(status_code=503, detail="Job embedding unavailable.")
