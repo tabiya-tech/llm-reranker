@@ -20,7 +20,9 @@ class EmbedRequest(BaseModel):
         None,
         description="The ranked skills of the job: `essential` and `optional` lists of `{label, ...}`. "
         "Their labels are the text that is embedded.",
-        examples=[{"essential": [{"label": "bake goods"}], "optional": [{"label": "sell products"}]}],
+        examples=[
+            {"essential": [{"label": "bake goods"}], "optional": [{"label": "sell products"}]}
+        ],
     )
 
 
