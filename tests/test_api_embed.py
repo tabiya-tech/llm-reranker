@@ -34,7 +34,9 @@ def _serve(monkeypatch, make_settings, client: EmbeddingClient | None, **env: st
     # The API's lifespan builds the ranking services; they are not under test here.
     ranking = build_ranking_service(settings)
     monkeypatch.setattr(
-        get_job_ranking_service, "build_job_ranking_service_factory", lambda _settings, _llm: FixedRankers(ranking)
+        get_job_ranking_service,
+        "build_job_ranking_service_factory",
+        lambda _settings, _llm: FixedRankers(ranking),
     )
     service = JobEmbeddingService(settings, client, WhiteningArtifactRepository())
     monkeypatch.setattr(get_job_embedding_service, "_job_embedding_service_singleton", service)
@@ -125,7 +127,9 @@ class TestEmbedUnavailable:
         assert response.status_code == 503
 
     def test_503_when_switched_off(self, make_settings, monkeypatch):
-        _serve(monkeypatch, make_settings, _FakeEmbeddingClient(), RERANKER_ENABLE_JOB_EMBEDDING="0")
+        _serve(
+            monkeypatch, make_settings, _FakeEmbeddingClient(), RERANKER_ENABLE_JOB_EMBEDDING="0"
+        )
 
         with TestClient(api.app) as c:
             response = c.post("/embed", json=_DOCUMENT)

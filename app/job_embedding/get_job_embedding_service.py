@@ -25,7 +25,9 @@ def get_job_embedding_service() -> JobEmbeddingService:
             if _job_embedding_service_singleton is None:
                 settings = get_settings()
                 _job_embedding_service_singleton = JobEmbeddingService(
-                    settings, GeminiEmbeddingClient.from_settings(settings), WhiteningArtifactRepository()
+                    settings,
+                    GeminiEmbeddingClient.from_settings(settings),
+                    WhiteningArtifactRepository(),
                 )
     return _job_embedding_service_singleton
 
