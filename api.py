@@ -18,6 +18,8 @@ from app.job_ranking.get_job_ranking_service import (
     get_job_ranking_services,
     reset_job_ranking_services,
 )
+from app.job_embedding.get_job_embedding_service import reset_job_embedding_service
+from app.job_embedding.routes.routes import add_job_embedding_routes
 from app.job_ranking.routes.routes import add_job_ranking_routes
 from app.logging_config import configure_logging, reconfigure_uvicorn_logging
 from app.observability import init_tracing, shutdown_tracing, tracing_config_from_env
@@ -47,6 +49,7 @@ async def lifespan(application: FastAPI):
     )
     yield
     reset_job_ranking_services()
+    reset_job_embedding_service()
     # Flush buffered traces before Cloud Run tears the instance down.
     shutdown_tracing()
 
@@ -56,7 +59,7 @@ app = FastAPI(
     description=(
         "Single-job ranking: a classified job document in, the ranked job document out. "
         "Runs the same per-job pipeline as the batch CLI (`python main.py`), without the "
-        "job embedding or the MongoDB write. See README.md, \"API\"."
+        "MongoDB write. `POST /rank` does not embed: `POST /embed` embeds a ranked job. See README.md, \"API\"."
     ),
     version="1.1.0",
     lifespan=lifespan,
@@ -79,3 +82,4 @@ async def _validation_error_handler(_request: Request, exc: RequestValidationErr
 
 
 add_job_ranking_routes(app)
+add_job_embedding_routes(app)

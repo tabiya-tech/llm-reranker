@@ -207,6 +207,10 @@ curl -X POST 'http://localhost:8000/rank?language=es' \
   -d '{ "_id": "...", "title": "...", "classification": { ... } }'
 ```
 
+**POST `/embed`** — send the `ranked_document` of `/rank` and get its `job_embedding`
+(plus `llm_reranker_meta.embedding`) back, for callers that store the ranked job themselves.
+`/rank` does not embed. 503 when the embedding is off, has no `GEMINI_API_KEY`, or fails.
+
 **GET `/health`** — readiness check. It also reports the default, supported and
 currently loaded languages.
 

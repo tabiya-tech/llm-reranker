@@ -130,7 +130,25 @@ full field-by-field source mapping, see the model and its docstrings in
 returns (`utils.job_embedding.attach_job_embedding_to_payload`), so `extra="forbid"` never
 sees them and `POST /rank` never returns them. Skipped when `RERANKER_ENABLE_JOB_EMBEDDING`
 is off or `GEMINI_API_KEY` is unset. See `utils/job_embedding.py`'s `EmbeddingSection` /
-`WhiteningProvenance` for that shape.
+`WhiteningProvenance` for that shape. A caller that stores the ranked document itself gets the
+embedding from `POST /embed` (below).
+
+### `POST /embed`
+
+Embeds one ranked job. Send the `ranked_document` of `POST /rank` as the JSON body; only
+`llm_classified_skills` is read. The text is the deduplicated essential and optional skill labels
+joined with ` | `, the same text the batch embeds, so the vector is the one the batch would write.
+
+| Response field | Meaning |
+|---|---|
+| `job_embedding` | The vector to store as `job_embedding` (3072 numbers, L2-normalised; whitened only when `RERANKER_CONCAT_WHITENING_ENABLED` is on). |
+| `raw_embedding` | The vector before whitening; `null` when whitening is off. |
+| `llm_reranker_meta` | `{embedding: {model, dim, source, loaded_at, whitening?}}`. Merge it into the document's `llm_reranker_meta`. |
+
+Errors: 422 for a body that is not a document; 503 `Job embedding unavailable.` when
+`RERANKER_ENABLE_JOB_EMBEDDING` is off, `GEMINI_API_KEY` is unset or the embedding call failed
+(the reason is in the log). Unlike the batch, which skips the embedding with a warning, the API
+never answers 200 without a vector.
 
 ### Errors
 
@@ -227,7 +245,7 @@ document. The two differ only in what happens around that call:
 | Per-job pipeline | `JobRankingService.rank` | `JobRankingService.rank`, via `BatchJobRanker` (`app/batch/job_ranker.py`) |
 | Per-step log lines | — | One line per step, with counts and timings |
 | `--log-llm{1,2,3}-prompt` | — | Logs each assembled prompt |
-| Job embedding (`RERANKER_ENABLE_JOB_EMBEDDING`) | Not computed | Adds `job_embedding` (plus `raw_embedding` when whitening is on) and `llm_reranker_meta.embedding` |
+| Job embedding (`RERANKER_ENABLE_JOB_EMBEDDING`) | Not computed by `/rank`; `POST /embed` does it | Adds `job_embedding` (plus `raw_embedding` when whitening is on) and `llm_reranker_meta.embedding` |
 | Output | The JSON response | Upserted into `MONGODB_TARGET_COLLECTION` |
 | Afterwards | — | Run log in `ranking-logs`, work-activity enrichment, `is_active` sync |
 
