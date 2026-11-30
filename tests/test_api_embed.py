@@ -107,6 +107,29 @@ class TestEmbed:
         assert response.status_code == 422
         assert "llm_classified_skills" in response.json()["detail"]
 
+    @pytest.mark.parametrize(
+        "skills",
+        [
+            {"essential": 17, "optional": []},
+            {"essential": [{"uri": "x"}], "optional": []},
+            {"essential": ["bake goods"], "optional": []},
+        ],
+    )
+    def test_rejects_malformed_skill_entries(self, http, served, skills):
+        # GIVEN skills that are not lists of objects with a label
+        # WHEN they are embedded THEN it is a 422 and nothing is embedded
+        response = http.post("/embed", json={"llm_classified_skills": skills})
+
+        assert response.status_code == 422
+        assert served.texts == []
+
+    def test_extra_keys_on_skills_are_accepted(self, http, served):
+        skills = {"essential": [{"label": "bake goods", "uri": "u"}], "discarded": []}
+        response = http.post("/embed", json={"llm_classified_skills": skills})
+
+        assert response.status_code == 200
+        assert served.texts == ["bake goods"]
+
 
 class TestEmbedUnavailable:
     def test_503_without_a_client(self, make_settings, monkeypatch):
@@ -134,3 +157,18 @@ class TestEmbedUnavailable:
         with TestClient(api.app) as c:
             response = c.post("/embed", json=_DOCUMENT)
         assert response.status_code == 503
+
+    def test_503_when_the_call_fails_and_errors_are_fatal(self, make_settings, monkeypatch):
+        # GIVEN fail-fast is on, so attach() raises instead of swallowing the error
+        _serve(
+            monkeypatch,
+            make_settings,
+            _FakeEmbeddingClient(fail=True),
+            RERANKER_FAIL_ON_JOB_EMBEDDING_ERROR="1",
+        )
+
+        # WHEN a job is embedded THEN it is still the documented 503
+        with TestClient(api.app) as c:
+            response = c.post("/embed", json=_DOCUMENT)
+        assert response.status_code == 503
+        assert response.json() == {"detail": "Job embedding unavailable."}
