@@ -41,6 +41,8 @@ def create_reranker_job(
     max_retries: int,
     extra_env: Optional[Mapping[str, str]] = None,
     extra_secrets: Optional[Mapping[str, str]] = None,
+    egress_network: Optional[str] = None,
+    egress_subnetwork: Optional[str] = None,
 ):
     # Names this function already sets — from Secret Manager or a dedicated Pulumi
     # config key. Neither extra_env nor extra_secrets may shadow them.
@@ -157,6 +159,21 @@ def create_reranker_job(
             )
         )
 
+    # All outbound traffic leaves through the pipeline's Cloud NAT, so MongoDB Atlas sees
+    # one static IP. The network and subnet belong to the scraper stack; refer to them by
+    # name, in this project and region.
+    vpc_access = None
+    if egress_network and egress_subnetwork:
+        vpc_access = gcp.cloudrunv2.JobTemplateTemplateVpcAccessArgs(
+            network_interfaces=[
+                gcp.cloudrunv2.JobTemplateTemplateVpcAccessNetworkInterfaceArgs(
+                    network=f"projects/{project}/global/networks/{egress_network}",
+                    subnetwork=f"projects/{project}/regions/{region}/subnetworks/{egress_subnetwork}",
+                )
+            ],
+            egress="ALL_TRAFFIC",
+        )
+
     job = gcp.cloudrunv2.Job(
         "llm-reranker",
         project=project,
@@ -167,6 +184,7 @@ def create_reranker_job(
             template=gcp.cloudrunv2.JobTemplateTemplateArgs(
                 max_retries=max_retries,
                 timeout=timeout,
+                vpc_access=vpc_access,
                 containers=[
                     gcp.cloudrunv2.JobTemplateTemplateContainerArgs(
                         image=reranker_image,

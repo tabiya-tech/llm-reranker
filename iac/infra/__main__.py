@@ -5,6 +5,11 @@ Deploys:
   - Cloud Run Job (llm-reranker) for batch processing
   - Cloud Run Service (llm-reranker-api) for single-document HTTP API
 
+Note: the Cloud Run Job sends all outbound traffic through the job pipeline's Cloud NAT,
+so it reaches MongoDB Atlas from one static IP. The NAT, its network and subnet are
+created by the scraper's IaC stack (scraper/iac/infra/static_egress.py); deploy that
+stack first.
+
 Note: Artifact Registry is shared with the scraper and managed by the scraper's
 IaC stack. This stack references images by URI only.
 
@@ -29,6 +34,9 @@ Required Pulumi config:
   tabiya-horizon-reranker-infra:jobCpu                                — default: 1000m
   tabiya-horizon-reranker-infra:jobTimeout                            — default: 14400s
   tabiya-horizon-reranker-infra:jobMaxRetries                         — default: 3
+  tabiya-horizon-reranker-infra:egressNetwork     — VPC of the pipeline NAT (default: job-pipeline-egress-network)
+  tabiya-horizon-reranker-infra:egressSubnetwork  — its subnet (default: job-pipeline-egress-subnet)
+                                                  Set both to "none" to deploy the job without static egress.
 
   # Optional: extra env vars baked into the Cloud Run Job (map of name -> value).
   # Country and language selection normally arrive as per-execution overrides from the
@@ -98,6 +106,12 @@ job_cpu = config.get("jobCpu") or "1000m"
 job_timeout = config.get("jobTimeout") or "14400s"
 job_max_retries = int(config.get("jobMaxRetries") or "3")
 
+# Created by the scraper stack; see the module docstring.
+egress_network = config.get("egressNetwork") or "job-pipeline-egress-network"
+egress_subnetwork = config.get("egressSubnetwork") or "job-pipeline-egress-subnet"
+if "none" in (egress_network, egress_subnetwork):
+    egress_network = egress_subnetwork = None
+
 service_memory = config.get("serviceMemory") or "4Gi"
 service_cpu = config.get("serviceCpu") or "2"
 service_timeout_seconds = int(config.get("serviceTimeoutSeconds") or "3600")
@@ -135,6 +149,8 @@ reranker_job = create_reranker_job(
     max_retries=job_max_retries,
     extra_env=extra_env,
     extra_secrets=extra_secrets,
+    egress_network=egress_network,
+    egress_subnetwork=egress_subnetwork,
 )
 pulumi.export("rerankerJobName", reranker_job.name)
 
