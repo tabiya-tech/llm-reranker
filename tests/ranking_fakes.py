@@ -33,8 +33,8 @@ from app.job_ranking.routes.types import (
     SkillCounts,
 )
 from app.job_ranking.service import JobRankingService, JobRankingServiceFactory
-from app.job_ranking.skill_ranker.step import SkillRankerStep
-from app.job_ranking.skill_ranker.types import SkillRankerResult
+from app.job_ranking.skill_ranker.step import AbstractReranker
+from app.job_ranking.skill_ranker.types import SkillRankerResult, SkillRankingInput
 from app.job_ranking.types import NO_PROMPT_LOGGING, PromptLogging
 from app.taxonomy.repository import TaxonomyRepository
 from app.taxonomy.service import TaxonomyService
@@ -185,7 +185,7 @@ def rank_all_essential(candidates: list[EscoSkillCandidate]) -> SkillRankerResul
     )
 
 
-class StubSkillRanker(SkillRankerStep):
+class StubSkillRanker(AbstractReranker):
     """LLM1 without a model: records each call's candidate labels and prompt logging."""
 
     def __init__(
@@ -206,6 +206,9 @@ class StubSkillRanker(SkillRankerStep):
         self.candidates.append([c.label for c in candidates])
         self.prompt_logging.append(prompt_logging)
         return self.answer(candidates)
+
+    def _rank(self, job: SkillRankingInput, prompt_logging: PromptLogging) -> SkillRankerResult:
+        raise AssertionError("run() is stubbed")
 
 
 class StubJobAttributes(JobAttributesStep):
@@ -302,7 +305,7 @@ def build_ranking_service(
     *,
     taxonomy: TaxonomyContext | None = None,
     taxonomy_step: OccupationTaxonomyStep | None = None,
-    skill_ranker: SkillRankerStep | None = None,
+    skill_ranker: AbstractReranker | None = None,
     job_attributes: JobAttributesStep | None = None,
     occupation_relevance: OccupationSkillsRelevanceStep | None = None,
     experience_skill_ranker: ExperienceSkillRankerStep | None = None,

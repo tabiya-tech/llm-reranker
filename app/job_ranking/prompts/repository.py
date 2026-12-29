@@ -35,6 +35,7 @@ class PromptRepository:
         directory = prompts_dir(settings)
         return PromptTemplates(
             skill_ranker=_read_template(directory, "skill_ranker.md"),
+            skill_ranker_decision=_read_template(directory, "skill_ranker_decision.md"),
             job_attributes=_read_template(directory, "job_attributes.md"),
             experience_skill_ranker=_read_template(directory, "experience_skill_ranker.md"),
             occupation_skills_relevance=_read_template(directory, "occupation_skills_relevance.md"),

@@ -13,6 +13,10 @@ class PromptTemplates(DomainModel):
     skill_ranker: str = Field(
         description="`skill_ranker.md` (LLM1): `{full_details}`, `{skills_text}`, `{language}`."
     )
+    skill_ranker_decision: str = Field(
+        description="`skill_ranker_decision.md` (skill ranking by a decision model): "
+        "`{full_details}`."
+    )
     job_attributes: str = Field(
         description="`job_attributes.md` (LLM2): `{country}`, `{opening_line}`, "
         "`{occupation_block}`, `{job_listing}`, `{listing_metadata}`, `{attributes_menu}`, "

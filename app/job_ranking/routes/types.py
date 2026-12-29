@@ -405,7 +405,9 @@ class LlmRerankerMeta(DomainModel):
 
     schema_version: str = Field(description="Ranked-document schema version.", examples=["33"])
     llm_provider: str = Field(description="Provider alias that served the LLM calls.")
-    skill_ranker_model: str = Field(description="Model behind LLM1.")
+    skill_ranker_model: str = Field(
+        description="Model that ranked the skills: the LLM, or the decision model."
+    )
     occupation_skills_relevance_model: str = Field(
         description="Model configured for LLM3. Recorded whether or not the call ran - see "
         "`llm3_outcome` on the response."

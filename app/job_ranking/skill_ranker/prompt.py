@@ -1,11 +1,21 @@
-"""LLM 1 prompt: the job ad's full details plus the candidate skill menu. No IO."""
+"""Skill-ranking prompts, for the LLM and for the decision model. No IO."""
 
 from __future__ import annotations
 
 from app.config import Settings
+from app.decisions.types import ChoiceQuestion
 from app.job_ranking.prompts.render import render_prompt
 from app.job_ranking.prompts.templates import PromptTemplates
 from utils.classifier_linked_entities import SkillPromptEntry
+
+ESSENTIAL, OPTIONAL, DISCARD = "essential", "optional", "discard"
+
+# Sent with every question, so kept short: ``skill_ranker_decision.md`` defines the three once.
+DECISION_OPTIONS = {
+    ESSENTIAL: "Must have at application.",
+    OPTIONAL: "Valuable, not required.",
+    DISCARD: "Not relevant to this job.",
+}
 
 
 def _format_labeled_list(potential_skills: list[SkillPromptEntry]) -> str:
@@ -54,3 +64,24 @@ class SkillRankerPromptBuilder:
         return build_skill_ranker_prompt(
             self._templates, self._settings, full_details, potential_skills
         )
+
+
+class DecisionPromptBuilder:
+    """The decision model's input: the job ad once, then one question per candidate skill."""
+
+    def __init__(self, templates: PromptTemplates):
+        self._templates = templates
+
+    def context(self, full_details: str) -> str:
+        return render_prompt(self._templates.skill_ranker_decision, full_details=full_details)
+
+    def questions(self, skills: list[SkillPromptEntry]) -> list[ChoiceQuestion]:
+        return [
+            ChoiceQuestion(instructions=self._question(s), options=DECISION_OPTIONS) for s in skills
+        ]
+
+    @staticmethod
+    def _question(skill: SkillPromptEntry) -> str:
+        desc = (skill.description or "").strip()
+        text = f'How does the skill "{skill.label}" relate to this job?'
+        return f"{text}\nDescription: {desc}" if desc else text

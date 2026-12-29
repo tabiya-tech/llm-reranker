@@ -46,7 +46,7 @@ app/
 │   ├── get_job_ranking_service.py   provider: the per-language JobRankingServiceFactory (the API's dependency)
 │   ├── service.py                   JobRankingService (the pipeline) + JobRankingServiceFactory (one per language)
 │   ├── types.py                     JobResult, JobStats, Llm3Outcome, PromptLogging
-│   ├── skill_ranker/                LLM 1: prompt.py, parser.py, step.py, types.py
+│   ├── skill_ranker/                LLM 1: step.py (AbstractReranker), llm_step.py, decision_step.py, prompt.py, parser.py, types.py
 │   ├── job_attributes/              LLM 2: prompt.py, parser.py, step.py, types.py, repository.py (schema, ONET)
 │   ├── occupation_skills/           taxonomy_step.py, menu.py (LLM 3 menu), LLM 3 prompt / parser / relevance_step
 │   ├── prompts/                     PromptTemplates, PromptRepository (resources/prompts/), render, shared job-ad text
@@ -59,6 +59,7 @@ app/
 ├── ranked_jobs/                     target collection repository, upsert builder, is_active rules + is_active_cli.py
 ├── run_logs/, run_state/            batch run log and cutoff state repositories
 ├── llm/                             LlmClient, providers, factory, TracedLlmClient
+├── decisions/                       DecisionClient, GeminiDecisionClient: multiple-choice answers with probabilities
 ├── observability/                   Langfuse tracing
 ├── server_dependencies/             the MongoDB connection provider and collection names
 ├── languages/                       language registry, one config module per language
@@ -71,11 +72,12 @@ resources/<lang>/, resources/        language packs (taxonomy CSVs, job attribut
 
 | Concern | Classes | Module |
 |---|---|---|
-| Ranking steps | `SkillRankerStep`, `JobAttributesStep`, `OccupationTaxonomyStep`, `OccupationSkillsRelevanceStep` | `app/job_ranking/<pass>/…step.py` |
+| Ranking steps | `AbstractReranker` (`LLMReranker`, `DecisionReranker`), `JobAttributesStep`, `OccupationTaxonomyStep`, `OccupationSkillsRelevanceStep` | `app/job_ranking/<pass>/…step.py` |
 | Prompt building | `SkillRankerPromptBuilder`, `JobAttributesPromptBuilder`, `OccupationSkillsRelevancePromptBuilder` | `app/job_ranking/<pass>/prompt.py` |
 | Response parsing | `SkillRankerResponseParser`, `JobAttributesResponseParser`, `OccupationSkillsRelevanceResponseParser` | `app/job_ranking/<pass>/parser.py` |
 | Ranked document | `RankedJobDocumentAssembler` | `app/job_ranking/ranked_document.py` |
 | LLM | `LlmClient` (one per provider), wrapped by `TracedLlmClient` | `app/llm/` |
+| Decision model | `DecisionClient`, `GeminiDecisionClient` | `app/decisions/` |
 | Embeddings | `EmbeddingClient`, `GeminiEmbeddingClient`, `ConcatWhitener` | `app/job_embedding/` |
 
 Each LLM step takes a `TracedLlmClient`, a prompt builder and a parser. The same step therefore
@@ -186,9 +188,28 @@ The contract is in `app/llm/base.py`: return raw text (fenced ```json is tolerat
 
 **Misconfiguration fails at startup**, not one job at a time: both `main.py` and the API build the client before reading MongoDB, so an unknown provider, an unimportable class, a class that is not an `LlmClient`, a missing model id, or a missing key stops the run with a message naming the variable to fix.
 
-**Not covered by this setting:** the job-embedding step (`RERANKER_JOB_EMBEDDING_MODEL`) stays on `gemini-embedding-001` and still needs `GEMINI_API_KEY` when enabled. It writes into match_v4's stage-1 vector space, whose whitening artifact was fitted on that model — a different embedding model would not be a swap but a re-fit across two repos.
+### Choosing the skill ranker
 
-The model that actually ran is recorded per document in `classifier_metadata` (`llm_provider`, `skill_ranker_model`, `job_attributes_model`, `occupation_skills_relevance_model`) and in each run log.
+Skill ranking (LLM 1) has two implementations behind `AbstractReranker`, picked by `RERANKER_SKILL_RANKER`:
+
+| Value | Class | Model |
+|---|---|---|
+| `llm` (default) | `LLMReranker` | the backing LLM above |
+| `decision` | `DecisionReranker` | `RERANKER_DECISION_MODEL`, default `gemini-decision-2` |
+
+```bash
+RERANKER_SKILL_RANKER=decision
+RERANKER_DECISION_MODEL=gemini-decision-2
+# RERANKER_DECISION_API_KEY=      # defaults to GEMINI_API_KEY
+```
+
+Both get the same job text, candidate skills and descriptions, and return the same `SkillRankerResult`, so the ranked document has the same shape. To compare them, rank the same source jobs once per setting into two target collections (`MONGODB_TARGET_COLLECTION`). The LLM reads one prompt with the whole menu; the decision model answers one essential / optional / discard question per skill, and its lists are ordered by probability.
+
+This switches skill ranking only: job attributes, `RERANKER_LLM3_MODE=call` and `POST /rank/skills` stay on the backing LLM, which is still required.
+
+**Not covered by these settings:** the job-embedding step (`RERANKER_JOB_EMBEDDING_MODEL`) stays on `gemini-embedding-001` and still needs `GEMINI_API_KEY` when enabled. It writes into match_v4's stage-1 vector space, whose whitening artifact was fitted on that model — a different embedding model would not be a swap but a re-fit across two repos.
+
+The models that actually ran are recorded per document in `llm_reranker_meta` (`llm_provider`, `skill_ranker_model`, `job_attributes_model`, `occupation_skills_relevance_model`) and in each run log.
 
 ## API — single job
 
@@ -304,7 +325,8 @@ Each LLM call has one template in `resources/prompts/`, written once in English:
 
 | Template | LLM call |
 |---|---|
-| `skill_ranker.md` | LLM1, skill ranking |
+| `skill_ranker.md` | LLM1, skill ranking (`LLMReranker`) |
+| `skill_ranker_decision.md` | Skill ranking by a decision model (`DecisionReranker`); the per-skill question and options are in `skill_ranker/prompt.py` |
 | `job_attributes.md` | LLM2, job attributes + ONET work activities |
 | `occupation_skills_relevance.md` | LLM3, occupation-skill relevance |
 

@@ -7,7 +7,8 @@ import threading
 
 from fastapi import HTTPException
 
-from app.config import Settings, get_settings
+from app.config import SKILL_RANKER_DECISION, Settings, get_settings
+from app.decisions.gemini_client import GeminiDecisionClient
 from app.job_ranking.job_attributes.repository import JobAttributesRepository
 from app.job_ranking.prompts.repository import PromptRepository
 from app.job_ranking.service import JobRankingServiceFactory
@@ -24,10 +25,18 @@ _job_ranking_services_lock = threading.Lock()
 def build_job_ranking_service_factory(
     settings: Settings, llm: TracedLlmClient
 ) -> JobRankingServiceFactory:
-    """Per-language ranking services sharing ``llm``; each language pack is read on first use."""
+    """Per-language ranking services sharing ``llm``; each language pack is read on first use.
+
+    With ``RERANKER_SKILL_RANKER=decision`` they also share a decision client, built here.
+    """
     return JobRankingServiceFactory(
         default_settings=settings,
         llm=llm,
+        decisions=(
+            GeminiDecisionClient(settings.decision)
+            if settings.reranker_skill_ranker == SKILL_RANKER_DECISION
+            else None
+        ),
         taxonomy=TaxonomyService(TaxonomyRepository()),
         prompts=PromptRepository(),
         job_attributes=JobAttributesRepository(),

@@ -82,6 +82,18 @@ read `settings.llm.provider` / `.model` rather than the raw fields below.
 `max_attempts` is the one field that's **clamped** rather than rejected when out of range
 (`0`/negative → `1`, `99` → `12`), to match pre-refactor behaviour.
 
+### Skill ranker
+
+Which reranker sorts each job's skills. `settings.skill_ranker` is the config of the model in
+use: `settings.llm` or `settings.decision`. The decision model shares `RERANKER_LLM_TIMEOUT_S`
+and `RERANKER_LLM_MAX_ATTEMPTS`.
+
+| Env var | Field | Type | Default |
+|---|---|---|---|
+| `RERANKER_SKILL_RANKER` | `reranker_skill_ranker` | `llm`/`decision`, case-insensitive | `llm` |
+| `RERANKER_DECISION_MODEL` | `reranker_decision_model` | str | `gemini-decision-2` |
+| `RERANKER_DECISION_API_KEY` | `reranker_decision_api_key` | str | unset (→ `GEMINI_API_KEY`) |
+
 ### Gemini specifics
 
 | Env var | Field | Type | Default |

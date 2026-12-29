@@ -329,15 +329,15 @@ def occupation_to_skills_with_meta(items: list[OccupationSkillsBlock]) -> Occupa
 def build_llm_reranker_meta(settings: Settings) -> LlmRerankerMeta:
     """``llm_reranker_meta`` block: schema version plus the model behind each pass.
 
-    All three passes share one configured client, so the three model fields are equal;
-    they stay separate because the shape is a published contract read by the matching
-    service. ``llm_provider`` is additive — a Gemini deployment still writes the same
-    model string it always did.
+    ``skill_ranker_model`` is the decision model with ``RERANKER_SKILL_RANKER=decision``;
+    otherwise all three passes share one configured client and the three fields are equal.
+    ``llm_provider`` is additive — a Gemini deployment still writes the same model string it
+    always did.
     """
     return LlmRerankerMeta(
         schema_version=PIPELINE_SCHEMA_VERSION,
         llm_provider=settings.llm.provider,
-        skill_ranker_model=settings.llm.model,
+        skill_ranker_model=settings.skill_ranker.model,
         occupation_skills_relevance_model=settings.llm.model,
         job_attributes_model=settings.llm.model,
         classified_linked_entity_types=list(settings.classified_linked_entity_types),

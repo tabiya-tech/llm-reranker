@@ -12,6 +12,7 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.domain_base import DomainModel
+from app.decisions.base import DEFAULT_DECISION_MODEL, DecisionConfig
 from app.languages import (
     DEFAULT_LANGUAGE,
     LANGUAGE_REGISTRY,
@@ -27,6 +28,7 @@ from app.llm.base import (
     PROVIDER_DEFAULT_MODELS,
     THINKING_LEVELS,
     LlmConfig,
+    ModelConfig,
     default_temperature,
     normalise_provider,
     resolve_provider_class_path,
@@ -53,6 +55,10 @@ _logger = logging.getLogger(__name__)
 # ``GEMINI_TRANSIENT_MAX_ATTEMPTS`` to 1..12; that clamp is preserved for every provider.
 _LLM_MAX_ATTEMPTS_DEFAULT = 5
 _LLM_MAX_ATTEMPTS_CEILING = 12
+
+# ``RERANKER_SKILL_RANKER`` values.
+SKILL_RANKER_LLM: Literal["llm"] = "llm"
+SKILL_RANKER_DECISION: Literal["decision"] = "decision"
 
 LLM3_MODE_FOLD = "fold"
 LLM3_MODE_CALL = "call"
@@ -556,6 +562,14 @@ class Settings(BaseSettings):
     # Send each pass's JSON Schema to clients that support structured output.
     reranker_llm_response_schema: bool = True
 
+    # -----------------------------------------------------------------------
+    # Which reranker sorts a job's skills (LLM call 1): LLMReranker on settings.llm, or
+    # DecisionReranker on settings.decision. Read settings.skill_ranker for the model in use.
+    # -----------------------------------------------------------------------
+    reranker_skill_ranker: Literal["llm", "decision"] = SKILL_RANKER_LLM
+    reranker_decision_model: str = DEFAULT_DECISION_MODEL
+    reranker_decision_api_key: str = ""
+
     # gemini_api_key (the property) is read directly by the job-embedding step, which
     # always uses Gemini regardless of RERANKER_LLM_PROVIDER.
     gemini_api_key_raw: str = Field(default="", validation_alias="GEMINI_API_KEY")
@@ -581,7 +595,10 @@ class Settings(BaseSettings):
     )
 
     @field_validator(
-        "reranker_llm3_mode_raw", "reranker_llm3_menu_signal_filter_raw", mode="before"
+        "reranker_llm3_mode_raw",
+        "reranker_llm3_menu_signal_filter_raw",
+        "reranker_skill_ranker",
+        mode="before",
     )
     @classmethod
     def _lowercase_and_strip(cls, v: object) -> object:
@@ -882,6 +899,22 @@ class Settings(BaseSettings):
         )
 
     @cached_property
+    def decision(self) -> DecisionConfig:
+        """The decision model. Timeout and attempts are the LLM's, so both rerankers get the
+        same allowance."""
+        return DecisionConfig(
+            model=self.reranker_decision_model.strip(),
+            api_key=self.reranker_decision_api_key.strip() or self.gemini_api_key,
+            timeout_s=self.llm.timeout_s,
+            max_attempts=self.llm.max_attempts,
+        )
+
+    @cached_property
+    def skill_ranker(self) -> ModelConfig:
+        """The model that ranks skills: ``decision`` or ``llm``, per ``RERANKER_SKILL_RANKER``."""
+        return self.decision if self.reranker_skill_ranker == SKILL_RANKER_DECISION else self.llm
+
+    @cached_property
     def gemini_api_key(self) -> str:
         return self.gemini_api_key_raw.strip() or self.api_key_legacy.strip()
 
@@ -1076,7 +1109,7 @@ def log_ranker_run_configuration(
         "Ranker run configuration | invocation=%s | TARGET_COUNTRY=%s | "
         "RERANKER_LANGUAGE=%s | resources=%s | RERANKER_LLM2_EXTRA_FIELDS=%s | "
         "RERANKER_LLM_PROVIDER=%s | RERANKER_LLM_MODEL=%s | RERANKER_LLM_CLIENT_CLASS=%s | "
-        "llm_api_key=...%s | "
+        "llm_api_key=...%s | RERANKER_SKILL_RANKER=%s | skill_ranker_model=%s | "
         "MONGODB_SOURCE_COLLECTION=%s | MONGODB_TARGET_COLLECTION=%s | "
         "RERANKER_ENABLE_LLM3=%s | RERANKER_LLM3_MODE=%s | RERANKER_OCCUPATION_SKILLS_SIGNAL_INCLUDE=%s | "
         "RERANKER_LLM3_MAX_MENU_SKILLS=%s | RERANKER_LLM3_MENU_SIGNAL_FILTER=%s | "
@@ -1099,6 +1132,8 @@ def log_ranker_run_configuration(
         settings.llm.model,
         settings.llm.client_class,
         key_tail,
+        settings.reranker_skill_ranker,
+        settings.skill_ranker.model,
         settings.mongodb_source_collection,
         settings.mongodb_target_collection,
         int(settings.reranker_enable_llm3),

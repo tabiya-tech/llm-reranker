@@ -20,7 +20,7 @@ from app.job_embedding.service import JobEmbeddingService
 from app.job_ranking.routes.types import RankRequest
 from app.job_ranking.service import JobRankingService
 from app.job_ranking.types import NO_PROMPT_LOGGING, JobResult, Llm3Outcome, PromptLogging
-from app.llm.base import LlmConfig
+from app.llm.base import LlmConfig, ModelConfig
 from app.logging_config import (
     STEP_MONGO_UPSERT,
     STEP_OCCUPATION_TAXONOMY,
@@ -66,11 +66,11 @@ class RankOneJobResult(DomainModel):
     llm3_inc: int = Field(description="1 if the standalone LLM3 relevance call ran, else 0.")
 
 
-def _log_pipeline_steps(result: JobResult, *, llm: LlmConfig) -> None:
+def _log_pipeline_steps(result: JobResult, *, llm: LlmConfig, skill_ranker: ModelConfig) -> None:
     """Per-step INFO lines for one job, from what :meth:`JobRankingService.rank` reports."""
     st = result.stats
     outcome = result.llm3_outcome
-    l1 = step_llm1_skill_ranker(llm)
+    l1 = step_llm1_skill_ranker(skill_ranker)
     l2 = step_llm2_job_attributes(llm)
     l3 = step_llm3_occ_skills(llm)
     if outcome is Llm3Outcome.DISABLED:
@@ -224,7 +224,7 @@ class BatchJobRanker:
 
         result = self._ranking.rank(doc, prompt_logging=prompt_logging)
         if not log_prompt_debug:
-            _log_pipeline_steps(result, llm=settings.llm)
+            _log_pipeline_steps(result, llm=settings.llm, skill_ranker=settings.skill_ranker)
 
         mongo_s = 0.0
         upsert: RankedJobUpsert | None = None

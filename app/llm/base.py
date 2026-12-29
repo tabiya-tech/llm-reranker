@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import re
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import Field
 
@@ -132,7 +132,57 @@ def resolve_provider_class_path(provider: str, *, raw: str | None = None) -> str
         ) from None
 
 
-class LlmConfig(DomainModel):
+class ModelConfig(DomainModel):
+    """What selecting any backing model needs, whether it writes text or answers questions.
+
+    Subclasses: :class:`LlmConfig` and :class:`app.decisions.base.DecisionConfig`.
+    """
+
+    #: Variables named in this selection's configuration errors.
+    MODEL_ENV: ClassVar[str] = "RERANKER_LLM_MODEL"
+    API_KEY_ENV: ClassVar[str] = "RERANKER_LLM_API_KEY"
+
+    provider: str = Field(description="Alias of the provider serving the model.")
+    model: str = Field(description="Provider-specific model id.")
+    api_key: str = Field(default="", description="API key for the provider, when required.")
+    timeout_s: float = Field(
+        default=0.0, description="Request timeout in seconds; `0` = provider/SDK default."
+    )
+    max_attempts: int = Field(
+        default=5,
+        description="Total attempts per call, including the first, for retryable transport failures.",
+    )
+
+    def require_model(self) -> str:
+        """Model id, or a configuration error naming the variable to set."""
+        m = (self.model or "").strip()
+        if not m:
+            raise LlmConfigurationError(
+                f"No model id configured for provider {self.provider!r}. "
+                f"Set {self.MODEL_ENV} to a model this provider serves."
+            )
+        return m
+
+    def require_api_key(self, *, env_hint: str) -> str:
+        """API key, or a configuration error naming the variable to set."""
+        k = (self.api_key or "").strip()
+        if not k:
+            raise LlmConfigurationError(
+                f"No API key configured for provider {self.provider!r}. "
+                f"Set {env_hint} (or {self.API_KEY_ENV}) in .env."
+            )
+        return k
+
+    def describe(self) -> str:
+        """Compact ``provider/model`` label for log lines."""
+        return f"{self.provider}/{self.model or '(no model)'}"
+
+    def api_key_tail(self) -> str:
+        """Last 4 characters of the key, for logging that must not leak the secret."""
+        return self.api_key[-4:] if self.api_key else "?"
+
+
+class LlmConfig(ModelConfig):
     """Resolved, provider-agnostic model selection for one run.
 
     Built once by :meth:`app.config.Settings.from_env` and carried on
@@ -153,7 +203,6 @@ class LlmConfig(DomainModel):
     model: str = Field(
         description="Provider-specific model id, e.g. `gemini-2.5-flash`, `claude-opus-5`, `qwen3:32b`."
     )
-    api_key: str = Field(default="", description="API key for the provider, when required.")
     base_url: str = Field(
         default="",
         description="Override the provider's API host — required for self-hosted servers.",
@@ -165,13 +214,6 @@ class LlmConfig(DomainModel):
         default=0,
         description="Max output tokens; `0` = provider default (Gemini has none; Anthropic requires "
         "a value, see its client).",
-    )
-    timeout_s: float = Field(
-        default=0.0, description="Request timeout in seconds; `0` = provider/SDK default."
-    )
-    max_attempts: int = Field(
-        default=5,
-        description="Total attempts per call, including the first, for retryable transport failures.",
     )
     options_json: str = Field(
         default="",
@@ -206,34 +248,6 @@ class LlmConfig(DomainModel):
                 f"got {type(parsed).__name__}: {raw[:200]!r}"
             )
         return parsed
-
-    def require_model(self) -> str:
-        """Model id, or a configuration error naming the variable to set."""
-        m = (self.model or "").strip()
-        if not m:
-            raise LlmConfigurationError(
-                f"No model id configured for provider {self.provider!r}. "
-                f"Set RERANKER_LLM_MODEL to a model this provider serves."
-            )
-        return m
-
-    def require_api_key(self, *, env_hint: str) -> str:
-        """API key, or a configuration error naming the variable to set."""
-        k = (self.api_key or "").strip()
-        if not k:
-            raise LlmConfigurationError(
-                f"No API key configured for provider {self.provider!r}. "
-                f"Set {env_hint} (or RERANKER_LLM_API_KEY) in .env."
-            )
-        return k
-
-    def describe(self) -> str:
-        """Compact ``provider/model`` label for log lines."""
-        return f"{self.provider}/{self.model or '(no model)'}"
-
-    def api_key_tail(self) -> str:
-        """Last 4 characters of the key, for logging that must not leak the secret."""
-        return self.api_key[-4:] if self.api_key else "?"
 
 
 class LlmClient(ABC):

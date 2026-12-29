@@ -6,7 +6,7 @@ import logging
 import os
 import re
 
-from app.llm.base import LlmConfig
+from app.llm.base import LlmConfig, ModelConfig
 from app.logger import JsonLogFormatter
 
 # ---------------------------------------------------------------------------
@@ -16,9 +16,9 @@ STEP_OCCUPATION_TAXONOMY = "occupation taxonomy (classifier + CSV relations)"
 STEP_MONGO_UPSERT = "MongoDB — build ranked payload + queue upsert"
 
 
-def step_llm1_skill_ranker(llm: LlmConfig) -> str:
+def step_llm1_skill_ranker(model: ModelConfig) -> str:
     """Step label for LLM call 1, naming the provider/model that actually ran."""
-    return f"LLM call 1 — skill ranker ({llm.describe()})"
+    return f"LLM call 1 — skill ranker ({model.describe()})"
 
 
 def step_llm2_job_attributes(llm: LlmConfig) -> str:

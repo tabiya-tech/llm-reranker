@@ -183,11 +183,13 @@ def test_model_clients_are_built_only_by_providers():
     calls = (
         "build_llm_client(",
         "build_traced_llm_client(",
+        "GeminiDecisionClient(",
         "GeminiEmbeddingClient(",
         "GeminiEmbeddingClient.from_settings(",
     )
     defining = {
         _ROOT / "app" / "llm" / "factory.py",
+        _ROOT / "app" / "decisions" / "gemini_client.py",
         _ROOT / "app" / "job_embedding" / "gemini_client.py",
     }
     offenders = [

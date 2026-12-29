@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, TypeVar
 
 from app.config import LLM3_MODE_FOLD, Settings, get_settings_for_language
+from app.decisions import DecisionClient
 from app.job_context import JobDescriptionContext, build_job_description_context
 from app.job_ranking.experience_skills.parser import ExperienceSkillRankerResponseParser
 from app.job_ranking.experience_skills.prompt import ExperienceSkillRankerPromptBuilder
@@ -30,11 +31,14 @@ from app.job_ranking.occupation_skills.prompt import OccupationSkillsRelevancePr
 from app.job_ranking.occupation_skills.relevance_step import OccupationSkillsRelevanceStep
 from app.job_ranking.occupation_skills.taxonomy_step import OccupationTaxonomyStep
 from app.job_ranking.prompts.repository import PromptRepository
+from app.job_ranking.prompts.templates import PromptTemplates
 from app.job_ranking.ranked_document import RankedJobDocumentAssembler
 from app.job_ranking.routes.types import ExperienceDetails, OccupationSkillsBlock, SkillCandidate
-from app.job_ranking.skill_ranker.parser import SkillRankerResponseParser
-from app.job_ranking.skill_ranker.prompt import SkillRankerPromptBuilder
-from app.job_ranking.skill_ranker.step import SkillRankerStep
+from app.job_ranking.skill_ranker.decision_step import DecisionReranker
+from app.job_ranking.skill_ranker.llm_step import LLMReranker
+from app.job_ranking.skill_ranker.parser import DecisionAnswerParser, SkillRankerResponseParser
+from app.job_ranking.skill_ranker.prompt import DecisionPromptBuilder, SkillRankerPromptBuilder
+from app.job_ranking.skill_ranker.step import AbstractReranker
 from app.job_ranking.skill_ranker.types import SkillRankerResult
 from app.job_ranking.types import (
     NO_PROMPT_LOGGING,
@@ -47,6 +51,7 @@ from app.job_ranking.types import (
 from app.languages import LANGUAGE_REGISTRY
 from app.llm import TracedLlmClient
 from app.taxonomy.service import TaxonomyService
+from app.taxonomy.types import TaxonomyContext
 from utils.classifier_linked_entities import (
     EscoSkillCandidate,
     MappedEscoSkills,
@@ -88,7 +93,7 @@ class JobRankingService:
         *,
         settings: Settings,
         taxonomy_step: OccupationTaxonomyStep,
-        skill_ranker: SkillRankerStep,
+        skill_ranker: AbstractReranker,
         job_attributes: JobAttributesStep,
         occupation_relevance: OccupationSkillsRelevanceStep,
         experience_skill_ranker: ExperienceSkillRankerStep,
@@ -273,9 +278,11 @@ class JobRankingService:
 class JobRankingServiceFactory:
     """Builds and caches one :class:`JobRankingService` per language pack.
 
-    Every service shares the one LLM client; each gets its language's taxonomy, prompts and
-    job-attribute reference data, read through the repositories on first use.
-    ``default_settings`` is the language used when a caller names none.
+    Every service shares the one LLM client, and the decision client when ``decisions`` is
+    given: skills are then ranked by a ``DecisionReranker`` instead of an ``LLMReranker``.
+    Each gets its language's taxonomy, prompts and job-attribute reference data, read through
+    the repositories on first use. ``default_settings`` is the language used when a caller
+    names none.
     """
 
     def __init__(
@@ -286,9 +293,11 @@ class JobRankingServiceFactory:
         taxonomy: TaxonomyService,
         prompts: PromptRepository,
         job_attributes: JobAttributesRepository,
+        decisions: DecisionClient | None = None,
     ):
         self._default_settings = default_settings
         self._llm = llm
+        self._decisions = decisions
         self._taxonomy = taxonomy
         self._prompts = prompts
         self._job_attributes = job_attributes
@@ -300,8 +309,10 @@ class JobRankingServiceFactory:
         return self._taxonomy
 
     def close(self) -> None:
-        """Release the model client shared by every service built here."""
+        """Release the model clients shared by every service built here."""
         self._llm.close()
+        if self._decisions is not None:
+            self._decisions.close()
 
     def for_language(self, language: str | None) -> JobRankingService:
         """The service for a normalized language code; ``None`` is the default language."""
@@ -341,12 +352,7 @@ class JobRankingServiceFactory:
         return JobRankingService(
             settings=settings,
             taxonomy_step=OccupationTaxonomyStep(settings, taxonomy),
-            skill_ranker=SkillRankerStep(
-                self._llm,
-                SkillRankerPromptBuilder(templates, settings),
-                SkillRankerResponseParser(),
-                taxonomy,
-            ),
+            skill_ranker=self._build_skill_ranker(settings, templates, taxonomy),
             job_attributes=JobAttributesStep(
                 self._llm,
                 JobAttributesPromptBuilder(templates, schema, onet, settings),
@@ -365,4 +371,21 @@ class JobRankingServiceFactory:
                 ExperienceSkillRankerResponseParser(),
             ),
             assembler=RankedJobDocumentAssembler(settings, taxonomy, onet),
+        )
+
+    def _build_skill_ranker(
+        self, settings: Settings, templates: PromptTemplates, taxonomy: TaxonomyContext
+    ) -> AbstractReranker:
+        if self._decisions is not None:
+            return DecisionReranker(
+                self._decisions,
+                DecisionPromptBuilder(templates),
+                DecisionAnswerParser(),
+                taxonomy,
+            )
+        return LLMReranker(
+            self._llm,
+            SkillRankerPromptBuilder(templates, settings),
+            SkillRankerResponseParser(),
+            taxonomy,
         )

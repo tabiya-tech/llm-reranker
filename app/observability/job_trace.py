@@ -77,6 +77,7 @@ def job_trace(
         "language": settings.language,
         "llm_provider": llm.provider,
         "llm_model": llm.model,
+        "skill_ranker_model": settings.skill_ranker.model,
         "embedding_model": (
             settings.reranker_job_embedding_model if settings.reranker_enable_job_embedding else ""
         ),
