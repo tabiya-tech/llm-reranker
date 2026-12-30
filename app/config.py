@@ -11,8 +11,8 @@ from dotenv import load_dotenv
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.domain_base import DomainModel
 from app.decisions.base import DEFAULT_DECISION_MODEL, DecisionConfig
+from app.domain_base import DomainModel
 from app.languages import (
     DEFAULT_LANGUAGE,
     LANGUAGE_REGISTRY,

@@ -494,9 +494,9 @@ class TestResponseSchemaRouting:
         from app.job_context import JobDescriptionContext
         from app.job_ranking.prompts.repository import PromptRepository
         from app.job_ranking.routes.types import RankRequest
+        from app.job_ranking.skill_ranker.llm_step import LLMReranker
         from app.job_ranking.skill_ranker.parser import SkillRankerResponseParser
         from app.job_ranking.skill_ranker.prompt import SkillRankerPromptBuilder
-        from app.job_ranking.skill_ranker.llm_step import LLMReranker
         from app.llm import build_traced_llm_client
         from tests.ranking_fakes import empty_taxonomy
         from utils.classifier_linked_entities import EscoSkillCandidate

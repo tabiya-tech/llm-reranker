@@ -208,9 +208,7 @@ class TestGeminiDecisionClient:
     def _reply(questions: dict[str, Any], block: str | None = None) -> SimpleNamespace:
         # Reversed: the API does not promise to answer in question order.
         answers = {
-            k: SimpleNamespace(
-                type="choice", choice=q["instructions"], probabilities={"a": 1}
-            )
+            k: SimpleNamespace(type="choice", choice=q["instructions"], probabilities={"a": 1})
             for k, q in reversed(list(questions.items()))
         }
         return SimpleNamespace(
