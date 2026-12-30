@@ -1,0 +1,409 @@
+{
+ "agreement": {
+  "llm_vs_itself": {
+   "attributes_same": {
+    "earnings_per_month": 0.6428571428571429,
+    "physical_demand": 0.9821428571428571,
+    "social_interaction": 0.9821428571428571,
+    "career_growth": 0.8571428571428571
+   },
+   "attributes_overall": 0.8660714285714286,
+   "attributes_overall_ci95": [
+    0.8214285714285714,
+    0.90625
+   ],
+   "one_level_off": {
+    "earnings_per_month": 0.32142857142857145,
+    "career_growth": 0.14285714285714285
+   },
+   "two_or_more_off": {
+    "earnings_per_month": 0.03571428571428571,
+    "career_growth": 0.0
+   },
+   "all_four_same": 0.5535714285714286,
+   "activities": {
+    "precision": 0.8378388635184881,
+    "recall": 0.8378388635184881,
+    "f1": 0.837782340862423,
+    "f1_ci95": [
+     0.8069376767336401,
+     0.8657322970603016
+    ],
+    "per_ad": 8.767857142857142
+   }
+  },
+  "decision": {
+   "attributes_same": {
+    "earnings_per_month": 0.5535714285714286,
+    "physical_demand": 0.8482142857142857,
+    "social_interaction": 0.7410714285714286,
+    "career_growth": 0.5892857142857143
+   },
+   "attributes_overall": 0.6830357142857143,
+   "attributes_overall_ci95": [
+    0.625,
+    0.7411272321428569
+   ],
+   "one_level_off": {
+    "earnings_per_month": 0.2767857142857143,
+    "career_growth": 0.375
+   },
+   "two_or_more_off": {
+    "earnings_per_month": 0.16964285714285715,
+    "career_growth": 0.03571428571428571
+   },
+   "all_four_same": 0.25,
+   "activities": {
+    "precision": 0.6695238095238095,
+    "recall": 0.721873642753834,
+    "f1": 0.6947022247219098,
+    "f1_ci95": [
+     0.6633816988646866,
+     0.7243982625068717
+    ],
+    "per_ad": 9.375
+   }
+  },
+  "jev": {
+   "attributes_same": {
+    "earnings_per_month": 0.5982142857142857,
+    "physical_demand": 0.8660714285714286,
+    "social_interaction": 0.8303571428571429,
+    "career_growth": 0.8035714285714286
+   },
+   "attributes_overall": 0.7745535714285714,
+   "attributes_overall_ci95": [
+    0.7209821428571429,
+    0.8258928571428571
+   ],
+   "one_level_off": {
+    "earnings_per_month": 0.29464285714285715,
+    "career_growth": 0.19642857142857142
+   },
+   "two_or_more_off": {
+    "earnings_per_month": 0.10714285714285714,
+    "career_growth": 0.0
+   },
+   "all_four_same": 0.39285714285714285,
+   "activities": {
+    "precision": 0.6390909090909092,
+    "recall": 0.7218061757599524,
+    "f1": 0.6779234353742445,
+    "f1_ci95": [
+     0.6520712025151667,
+     0.7049676335082219
+    ],
+    "per_ad": 9.821428571428571
+   }
+  },
+  "always_most_common": {
+   "attributes_same": {
+    "earnings_per_month": 0.4732142857142857,
+    "physical_demand": 0.5446428571428571,
+    "social_interaction": 0.7232142857142857,
+    "career_growth": 0.7410714285714286
+   },
+   "attributes_overall": 0.6205357142857143,
+   "attributes_overall_ci95": [
+    0.5535714285714286,
+    0.6919642857142857
+   ],
+   "one_level_off": {
+    "earnings_per_month": 0.21428571428571427,
+    "career_growth": 0.21428571428571427
+   },
+   "two_or_more_off": {
+    "earnings_per_month": 0.3125,
+    "career_growth": 0.044642857142857144
+   },
+   "all_four_same": 0.21428571428571427,
+   "activities": {
+    "precision": 0.5396825396825397,
+    "recall": 0.5585255088487179,
+    "f1": 0.54893311542515,
+    "f1_ci95": [
+     0.5190444537333417,
+     0.580876216410822
+    ],
+    "per_ad": 9.0
+   }
+  }
+ },
+ "whole_job": {
+  "same_20_ads": {
+   "llm": {
+    "ads": 20,
+    "usd_per_1000": 19.935435000000002,
+    "usd_per_1000_sorting": 11.242335,
+    "usd_per_1000_attributes": 8.6931,
+    "median_s": 17.26178629149217,
+    "slowest_s": 28.481769416015595,
+    "median_s_sorting": 15.625598749989877,
+    "median_s_attributes": 13.267937083524885,
+    "failed_requests": [
+     10,
+     50
+    ],
+    "ads_with_rejected_list": 10
+   },
+   "decision": {
+    "ads": 20,
+    "usd_per_1000": 1.6465850000000002,
+    "usd_per_1000_sorting": 1.164985,
+    "usd_per_1000_attributes": 0.4816,
+    "median_s": 0.5963631669874303,
+    "slowest_s": 0.9698704170295969,
+    "median_s_sorting": 0.5264140204817522,
+    "median_s_attributes": 0.41922724997857586,
+    "failed_requests": [
+     0,
+     40
+    ],
+    "ads_with_rejected_list": 0
+   },
+   "jev": {
+    "ads": 20,
+    "usd_per_1000": 0.37571415,
+    "usd_per_1000_sorting": 0.27271650000000003,
+    "usd_per_1000_attributes": 0.10299765000000001,
+    "median_s": 0.4369323539722245,
+    "slowest_s": 2.314744666975457,
+    "median_s_sorting": 0.34476329147582874,
+    "median_s_attributes": 0.296368416515179,
+    "failed_requests": [
+     0,
+     42
+    ],
+    "ads_with_rejected_list": 0,
+    "usd_per_1000_from_2027": 0.7514283
+   }
+  },
+  "all_56_ads": {
+   "decision": {
+    "ads": 56,
+    "usd_per_1000": 1.6496678571428571,
+    "usd_per_1000_sorting": 1.1692482142857143,
+    "usd_per_1000_attributes": 0.48041964285714284,
+    "median_s": 0.578030625008978,
+    "slowest_s": 1.4094473750446923,
+    "median_s_sorting": 0.509901979501592,
+    "median_s_attributes": 0.4232450209965464,
+    "failed_requests": [
+     0,
+     112
+    ],
+    "ads_with_rejected_list": 0
+   },
+   "jev": {
+    "ads": 56,
+    "usd_per_1000": 0.37921012500000006,
+    "usd_per_1000_sorting": 0.276462,
+    "usd_per_1000_attributes": 0.102748125,
+    "median_s": 0.4356440204719547,
+    "slowest_s": 3.0979655829723924,
+    "median_s_sorting": 0.34923697949852794,
+    "median_s_attributes": 0.29014883399941027,
+    "failed_requests": [
+     0,
+     122
+    ],
+    "ads_with_rejected_list": 0,
+    "usd_per_1000_from_2027": 0.7584202500000001
+   }
+  }
+ },
+ "sorting_repeat": {
+  "decision": {
+   "same_label": 1.0,
+   "f1_now": 0.4893234338059511,
+   "f1_saved": 0.4893234338059511
+  },
+  "jev": {
+   "same_label": 0.9775930101465614,
+   "f1_now": 0.43424023137657675,
+   "f1_saved": 0.4347745103448276
+  }
+ },
+ "levels_chosen": {
+  "earnings_per_month": {
+   "llm run 1": {
+    "earn_30k": 13,
+    "earn_15k": 5,
+    "earn_70k": 27,
+    "earn_50k": 11
+   },
+   "llm run 2": {
+    "earn_70k": 26,
+    "earn_30k": 12,
+    "earn_50k": 13,
+    "earn_15k": 5
+   },
+   "decision": {
+    "earn_15k": 8,
+    "earn_70k": 34,
+    "earn_30k": 13,
+    "earn_50k": 1
+   },
+   "jev": {
+    "earn_30k": 13,
+    "earn_70k": 41,
+    "earn_50k": 2
+   }
+  },
+  "physical_demand": {
+   "llm run 1": {
+    "phys_heavy": 26,
+    "phys_light": 30
+   },
+   "llm run 2": {
+    "phys_heavy": 25,
+    "phys_light": 31
+   },
+   "decision": {
+    "phys_heavy": 23,
+    "phys_light": 33
+   },
+   "jev": {
+    "phys_light": 36,
+    "phys_heavy": 20
+   }
+  },
+  "social_interaction": {
+   "llm run 1": {
+    "soc_customers": 41,
+    "soc_peers": 15
+   },
+   "llm run 2": {
+    "soc_customers": 40,
+    "soc_peers": 16
+   },
+   "decision": {
+    "soc_customers": 26,
+    "soc_peers": 26,
+    "soc_alone": 4
+   },
+   "jev": {
+    "soc_customers": 31,
+    "soc_peers": 24,
+    "soc_alone": 1
+   }
+  },
+  "career_growth": {
+   "llm run 1": {
+    "growth_low": 3,
+    "growth_med": 11,
+    "growth_high": 42
+   },
+   "llm run 2": {
+    "growth_low": 2,
+    "growth_med": 13,
+    "growth_high": 41
+   },
+   "decision": {
+    "growth_low": 4,
+    "growth_med": 29,
+    "growth_high": 23
+   },
+   "jev": {
+    "growth_med": 21,
+    "growth_high": 35
+   }
+  }
+ },
+ "activities_most_over_and_under": {
+  "decision": {
+   "Talking with bosses and coworkers": [
+    54,
+    42
+   ],
+   "Keeping records and notes": [
+    41,
+    31
+   ],
+   "Studying data and information": [
+    30,
+    20
+   ],
+   "Making choices and fixing problems": [
+    34,
+    27
+   ],
+   "Talking to people outside the company": [
+    15,
+    31
+   ],
+   "Building good relationships with people": [
+    14,
+    27
+   ],
+   "Calculating or organizing data": [
+    1,
+    11
+   ],
+   "Watching over work processes and materials": [
+    13,
+    21
+   ]
+  },
+  "jev": {
+   "Learning and using new skills": [
+    23,
+    7
+   ],
+   "Talking with bosses and coworkers": [
+    54,
+    40
+   ],
+   "Studying data and information": [
+    30,
+    16
+   ],
+   "Keeping records and notes": [
+    41,
+    29
+   ],
+   "Recognizing different things and events": [
+    2,
+    26
+   ],
+   "Building good relationships with people": [
+    14,
+    35
+   ],
+   "Talking to people outside the company": [
+    15,
+    33
+   ],
+   "Checking the quality of things or people": [
+    9,
+    22
+   ]
+  }
+ },
+ "spend_usd": {
+  "google_recorded": 1.4471457000000003,
+  "typesafe_recorded": 0.024820172999999984
+ },
+ "served_by": {
+  "jev": [
+   "jev-1.16.0"
+  ],
+  "decision": [
+   "gemini-decision-2 (requested; the response names no model)"
+  ],
+  "llmA": [
+   "gemini-2.5-flash"
+  ],
+  "llmB": [
+   "gemini-2.5-flash"
+  ],
+  "llm": [
+   "gemini-2.5-flash"
+  ]
+ },
+ "summary_text_kept": {
+  "decision": 0,
+  "jev": 0,
+  "llm": 20
+ }
+}

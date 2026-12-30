@@ -13,3 +13,5 @@ jev_practice.json
 jev_test.json
 emb_*.npz
 *.log
+lists.json
+linked_*.json

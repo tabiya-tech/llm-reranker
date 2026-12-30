@@ -1,6 +1,6 @@
 # Can a decision model sort job skills as well as an LLM?
 
-For each job ad, llm-reranker takes a list of candidate skills and sorts them into essential, optional or discarded. An LLM does this today. We tested whether a decision model, which only answers multiple-choice questions, can do it instead. Results are in [RESULTS.md](RESULTS.md).
+For each job ad, llm-reranker takes a list of candidate skills and sorts them into essential, optional or discarded. An LLM does this today. We tested whether a decision model, which only answers multiple-choice questions, can do it instead, and then whether it can also do the other LLM step, job attributes. Results are in [RESULTS.md](RESULTS.md).
 
 This branch has two parts: the switch in the app (`RERANKER_SKILL_RANKER=llm|decision`, see the main README) and, in this folder, the scripts for the test. It is an experiment, not a release.
 
@@ -11,6 +11,8 @@ This branch has two parts: the switch in the app (`RERANKER_SKILL_RANKER=llm|dec
 3. Try wordings for the decision model on 10 practice ads, then freeze one.
 4. Sort the skills of the 56 test ads with each model, using the same lists.
 5. Separately, compare embedding models at matching job titles and skill phrases to ESCO.
+6. Link the skills again with the best model for skills (all-mpnet-base-v2) and repeat step 4 on the new lists.
+7. Turn job attributes into multiple-choice questions, with no generated summary, and compare the answers with today's LLM.
 
 ## Setup
 
@@ -37,4 +39,17 @@ python link.py embed minilm_tuned && python link.py embed mpnet && python link.p
 python report.py                                # writes results.json
 ```
 
-`run.py` and `jev.mjs` make paid calls (about $2.60 and $0.02 for our run). `run.py` stops before $10. Job ads, model answers and embeddings are not in the repo.
+Then job attributes, and the sorting again on the mpnet lists:
+
+```bash
+python whole_job.py practice && python tune_attributes.py                      # the chosen settings are in frozen_attributes.json
+python whole_job.py test decision,jev,llm && python whole_job.py test llmA,llmB
+python report_attributes.py                     # writes results_attributes.json
+python relink.py minilm_tuned && python relink.py mpnet && python relink.py mpnet_tuned
+python lists.py report                          # writes results_lists.json; the cut-offs are in frozen_floors.json
+python resort.py check                          # free: confirms the inputs
+python resort.py decision,jev 0.5 4 && python resort.py flash 2.9 8 && python resort.py flash25 1.2 8 && python resort.py lite 0.8 8
+python report_resort.py                         # writes results_resort.json
+```
+
+`run.py`, `jev.mjs`, `whole_job.py` and `resort.py` make paid calls. Our runs cost about $6.60 on Vertex AI and $0.06 on TypeSafe. `run.py` stops before $10, `whole_job.py` before $1.85 (set `CAP` to change it) and `resort.py` before the limit given as its second argument. Job ads, model answers and embeddings are not in the repo.
