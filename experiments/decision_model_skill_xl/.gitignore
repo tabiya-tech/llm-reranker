@@ -1,0 +1,15 @@
+# Data, model answers and embeddings stay local
+data/
+nel_files/
+node_modules/
+package-lock.json
+ads.json
+data_check.json
+fit.json
+linking.json
+classified_*.jsonl
+*calls.jsonl
+jev_practice.json
+jev_test.json
+emb_*.npz
+*.log
